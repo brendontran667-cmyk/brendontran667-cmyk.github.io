@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="origin">
+<title>Smart Cam AR đã chuyển nhà</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#12100e;color:#F7E7CE;font:17px system-ui,sans-serif;text-align:center;padding:20px}a{color:#E3B173}</style>
+</head><body><div><h2>Smart Cam AR đã chuyển sang địa chỉ mới</h2><p id="m">Đang mở…</p>
+<p><a id="go" href="https://smartcamar-9397e.web.app/">smartcamar-9397e.web.app</a></p></div>
+<script>
+// Link cũ brendontran667-cmyk.github.io/smart-cam-ar/... -> link mới, giữ nguyên đường dẫn, ?join=, ?post=, ?u=, ?mode=resetPassword...
+// Lần đầu: gói localStorage của link cũ (đăng nhập, tài khoản khuôn mặt, thú cưng, bố cục...) sang link mới qua #scmig= (không gửi lên máy chủ nào).
+(async function () {
+  var NEW = "https://smartcamar-9397e.web.app";
+  var path = location.pathname.replace(/^\/smart-cam-ar(\/|$)/, "/");
+  if (path === location.pathname && path !== "/") path = "/"; // trang lạ ngoài smart-cam-ar -> trang chủ
+  var url = NEW + path + location.search, hash = location.hash.replace(/^#/, "");
+  try {
+    if (navigator.serviceWorker) (await navigator.serviceWorker.getRegistrations()).forEach(function (r) { r.unregister(); });
+    if (window.caches) (await caches.keys()).forEach(function (k) { if (k.indexOf("sc") === 0) caches.delete(k); });
+  } catch (e) {}
+  try {
+    if ((path === "/" || path === "/index.html") && !localStorage.getItem("smartcam.movedAt") && localStorage.length) { // chỉ trang chính mới nhận dữ liệu
+      var d = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); d[k] = localStorage.getItem(k); }
+      var txt = JSON.stringify(d), bytes = new TextEncoder().encode(txt), tag = "j";
+      if (window.CompressionStream) {
+        bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); tag = "z";
+      }
+      var s = ""; for (var j = 0; j < bytes.length; j += 8192) s += String.fromCharCode.apply(null, bytes.subarray(j, j + 8192));
+      var b = btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      if (b.length < 1500000) { hash = (hash ? hash + "&" : "") + "scmig=" + tag + b; localStorage.setItem("smartcam.movedAt", String(Date.now())); }
+    }
+  } catch (e) {}
+  if (hash) url += "#" + hash;
+  document.getElementById("go").href = url;
+  location.replace(url);
+})();
+</script></body></html>

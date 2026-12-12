@@ -1,0 +1,42 @@
+# Tài khoản AI tin tức: mỗi giờ lấy tin mới từ nhiều báo (VTV, VnExpress, Tuổi Trẻ, Thanh Niên, Dân trí, BBC và các chuyên mục) và ghi news.json lên nhánh news-data.
+# Web đọc file này trực tiếp (raw.githubusercontent.com), không tốn lượt đọc Firestore.
+name: AI news
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/news.yml", "tools/news.mjs"]
+permissions:
+  contents: write
+concurrency:
+  group: ai-news
+  cancel-in-progress: false
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - name: Lấy nhánh news-data (tạo mới nếu chưa có)
+        run: |
+          mkdir out && cd out
+          git init -q -b news-data
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin news-data && git checkout -q -B news-data FETCH_HEAD || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lấy tin
+        run: node src/tools/news.mjs out/news.json
+      - name: Đẩy news.json
+        run: |
+          cd out
+          git config user.name "smartcam-news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json
+          if git diff --cached --quiet; then echo "Không có tin mới"; exit 0; fi
+          git commit -q -m "Tin mới $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin news-data
